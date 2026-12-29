@@ -51,7 +51,7 @@ app.post("/chat", async (req, res) => {
       height = 768;
     }
 
-      try {
+     
 
     
 
