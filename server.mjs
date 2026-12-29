@@ -51,16 +51,7 @@ app.post("/chat", async (req, res) => {
       height = 768;
     }
 
-    const seed = Math.floor(Math.random() * 1000000);
-    const encodedPrompt = encodeURIComponent(refinedPrompt);
-    const imageUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=${width}&height=${height}&seed=${seed}&model=flux-realism&enhance=true&nologo=true`;
-
-    return res.json({
-      reply: `এখানে আপনার 4K ছবি:`,
-      imageUrl: imageUrl
-    });
-  }
-        }
+    
 
         const seed = Math.floor(Math.random() * 1000000);
         const encodedPrompt = encodeURIComponent(refinedPrompt);
