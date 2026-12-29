@@ -1,75 +1,88 @@
 import express from "express";
-import { GoogleGenAI } from "@google/genai";
+import cors from "cors";
+import dotenv from "dotenv";
 import path from "path";
-const app = express();
-app.use(express.json({ limit: "50mb" }));
-app.use(express.static("public"));
-app.get('/.well-known/assetlinks.json', (req, res) => {
-  res.json([{
-    "relation": ["delegate_permission/common.handle_all_urls"],
-    "target": {
-      "namespace": "android_app",
-      "package_name": "com.onrender.youtube_ai_app.twa",
-      "sha256_cert_fingerprints": ["8D:40:A0:48:CD:BE:E4:AB:A8:D3:2C:3E:85:98:86:9F:99:36:94:29:66:FF:E3:CC:35:14:8C:A3"]
-    }
-  }]);
-});
+import { fileURLToPath } from "url";
+import { GoogleGenAI } from "@google/genai";
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+dotenv.config();
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+app.use(cors());
+app.use(express.json({ limit: "20mb" }));
+app.use(express.static(path.join(__dirname, "public")));
+
+const ai = new GoogleGenAI({
+  apiKey: process.env.GEMINI_API_KEY,
+});
 
 app.post("/chat", async (req, res) => {
   try {
-    const { message, image, language = "Bengali", aspectRatio = "1:1" } = req.body;
+    const {
+      message = "",
+      image = null,
+      language = "Bengali",
+      aspectRatio = "1:1",
+    } = req.body;
 
-    const isImageRequest = /(ছবি|chobi|pic|picture|photo|image|কার্টুন|cartoon|draw|generate)/i.test(message || "");
+    // Image generation check
+    const lowerMsg = message.toLowerCase();
+    const isImageRequest =
+      lowerMsg.includes("image") ||
+      lowerMsg.includes("photo") ||
+      lowerMsg.includes("picture") ||
+      lowerMsg.includes("chobi") ||
+      lowerMsg.includes("ছবি") ||
+      lowerMsg.includes("draw");
 
-    
     if (isImageRequest && !image) {
-    let refinedPrompt = message;
-    try {
-     const promptGen = await ai.models.generateContent({
-        model: "gemini-2.5-flash",
-        contents: [
-          `Quickly convert to a short 4K English image prompt: "${message}". Output only the prompt text.`
-        ]
-      });
-      if (promptGen && promptGen.text) {
-        refinedPrompt = typeof promptGen.text === 'function' ? promptGen.text().trim() : String(promptGen.text).trim();
-      }
-    } catch (geminiError) {
-      console.log("Gemini quota hit, using raw message instead.");
-      refinedPrompt = message;
-    }
-
-    let width = 1024;
-    let height = 1024;
-    if (aspectRatio === "9:16") {
-      width = 768;
-      height = 1344;
-    } else if (aspectRatio === "16:9") {
-      width = 1344;
-      height = 768;
-    }
-
-     
-
-    
-
-        const seed = Math.floor(Math.random() * 1000000);
-        const encodedPrompt = encodeURIComponent(refinedPrompt);
-        const imageUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=${width}&height=${height}&seed=${seed}&model=flux-realism&nologo=true`;
-        const replyMsg = language === "English" 
-          ? "🎨 Your image has been generated!" 
-          : (language === "Hindi" ? "🎨 आपकी छवि तैयार कर दी गई है!" : "🎨 আপনার ছবিটি তৈরি করা হয়েছে!");
-
-        return res.json({ 
-          reply: replyMsg,
-          generatedImage: imageUrl 
+      let refinedPrompt = message;
+      try {
+        const promptResp = await ai.models.generateContent({
+          model: "gemini-2.5-flash",
+          contents: `Convert this request into a short, detailed English image generation prompt only (no extra text): ${message}`,
         });
-      
+        if (promptResp.text) {
+          refinedPrompt = promptResp.text.trim();
+        }
+      } catch (e) {
+        console.log("Prompt refine skipped, using raw message.");
+        refinedPrompt = message;
+      }
+
+      let width = 1024;
+      let height = 1024;
+      if (aspectRatio === "9:16") {
+        width = 768;
+        height = 1344;
+      } else if (aspectRatio === "16:9") {
+        width = 1344;
+        height = 768;
+      }
+
+      const seed = Math.floor(Math.random() * 1000000);
+      const encodedPrompt = encodeURIComponent(refinedPrompt);
+      const imageUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=${width}&height=${height}&seed=${seed}&model=flux-realism&nologo=true`;
+
+      const replyMsg =
+        language === "English"
+          ? "Your image has been generated!"
+          : language === "Hindi"
+          ? "आपकी छवि तैयार कर दी गई है!"
+          : "আপনার ছবিটি তৈরি করা হয়েছে!";
+
+      return res.json({
+        reply: replyMsg,
+        generatedImage: imageUrl,
+      });
     }
 
-    // সাধারণ চ্যাট ও থাম্বনেইল ভিশন
+    // Normal chat & thumbnail vision
     const parts = [];
     if (image) {
       const base64Data = image.split(",")[1];
@@ -77,52 +90,43 @@ app.post("/chat", async (req, res) => {
       parts.push({
         inlineData: {
           data: base64Data,
-          mimeType: mimeType
-        }
+          mimeType: mimeType,
+        },
       });
     }
 
- if (message) {
-      parts.push(`CRITICAL SYSTEM INSTRUCTION:
-You are an expert YouTube AI Assistant created and developed by Subho Das.
-Developer Information:
-- Creator / Developer Name: Subho Das
-- Address: Dhuliyan, Murshidabad, West Bengal, PIN - 742202, India
-
-STRICT RULES:
-1. NEVER say you were created or developed by Google.
-2. If anyone asks who created you, who made you, your developer's name, or your developer's address/location/pin code, you MUST reply:
-"Amake toiri korechen amr developer Subho Das. Tini West Bengal-er Murshidabad zillar Dhuliyan (PIN: 742202) er bashinda."
-
-You must reply strictly in ${language}.
-User query: ${message}`);
-    }
-১. এডিটরে **৯৯ নম্বর লাইনের** ওই সম্পূর্ণ লেখাটি মুছে ফেলুন[cite: 13]।
-২. ঠিক সেই জায়গায় নিচের কোডটুকু পেস্ট করে দিন:
-
-```javascript
-    parts.push(`You are an expert YouTube AI Assistant. You must reply strictly in ${language}.
-Developer Info:
-- Creator/Developer: Subho Das
-- Address: Dhuliyan, Murshidabad, West Bengal, PIN - 742202, India
-If anyone asks who created you, who made you, or asks for your developer's name or location, politely answer:
-"Amake toiri korechen amr developer Subho Das. Tini West Bengal-er Murshidabad zillar Dhuliyan (PIN: 742202) er bashinda."
-User query: ${message}`);
+    if (message) {
+      parts.push(message);
     }
 
     const response = await ai.models.generateContent({
-      model: "gemini-3.6-flash",
-      contents: parts
+      model: "gemini-2.5-flash",
+      contents: parts,
+      config: {
+        systemInstruction: `You are an expert YouTube AI Assistant. Reply strictly in ${language}.
+
+DEVELOPER IDENTITY RULES (HIGHEST PRIORITY):
+- You were created and developed by Subho Das.
+- Your developer Subho Das lives in Dhuliyan, Murshidabad, West Bengal, PIN: 742202, India.
+- If anyone asks who made you, who created you, who your developer is, or your developer's address/house/location/PIN code, you MUST reply:
+"Amake toiri korechen amr developer Subho Das. Tini West Bengal-er Murshidabad zillar Dhuliyan (PIN: 742202) er bashinda."
+- Never say you were created or developed by Google under any circumstance.`,
+      },
     });
 
     res.json({ reply: response.text });
   } catch (error) {
     console.error("Server Error:", error);
-    res.status(500).json({ reply: `সার্ভার সমস্যা: ${error.message}` });
+    res.status(500).json({
+      reply: `Error: ${error.message || "Something went wrong."}`,
+    });
   }
 });
 
-const PORT = process.env.PORT || 3000;
+app.get("*", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "index.html"));
+});
+
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
