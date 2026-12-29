@@ -123,9 +123,11 @@ DEVELOPER IDENTITY RULES (HIGHEST PRIORITY):
   }
 });
 
-app.get("*", (req, res) => {
+app.use((req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
+  
+  
 
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
