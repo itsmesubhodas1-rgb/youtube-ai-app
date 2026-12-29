@@ -51,6 +51,8 @@ app.post("/chat", async (req, res) => {
       height = 768;
     }
 
+      try {
+
     
 
         const seed = Math.floor(Math.random() * 1000000);
@@ -64,10 +66,7 @@ app.post("/chat", async (req, res) => {
           reply: replyMsg,
           generatedImage: imageUrl 
         });
-      } catch (imgErr) {
-        console.error("Image Error:", imgErr);
-        return res.json({ reply: `ছবি তৈরিতে সমস্যা হয়েছে: ${imgErr.message}` });
-      }
+      
     }
 
     // সাধারণ চ্যাট ও থাম্বনেইল ভিশন
