@@ -173,17 +173,27 @@
       return JSON.parse(jsonPayload);
     }
 
-    function handleCredentialResponse(response) {
-      const user = parseJwt(response.credential);
-      localStorage.setItem("user_info", JSON.stringify(user));
-      showAuthenticatedUser(user);
-    }
+   function handleCredentialResponse(response) {
+  try {
+    const user = parseJwt(response.credential);
+    localStorage.setItem("user_info", JSON.stringify(user));
+    showAuthenticatedUser(user);
+  } catch (err) {
+    alert("Login error: " + err.message);
+  }
+}
 
-    function showAuthenticatedUser(user) {
-      userAvatar.src = user.picture;
-      userProfile.classList.remove("hidden");
-      loginOverlay.classList.add("hidden");
-    }
+function showAuthenticatedUser(user) {
+  const avatar = document.getElementById("userAvatar");
+  const profile = document.getElementById("userProfile");
+  const overlay = document.getElementById("loginOverlay");
+  if (avatar && user.picture) avatar.src = user.picture;
+  if (profile) profile.classList.remove("hidden");
+  if (overlay) {
+    overlay.classList.add("hidden");
+    overlay.style.display = "none";
+  }
+}
 
     function logOut() {
       localStorage.removeItem("user_info");
