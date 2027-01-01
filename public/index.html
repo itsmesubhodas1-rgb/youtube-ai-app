@@ -22,7 +22,6 @@
       <h2 class="text-2xl font-bold mb-2">YouTube AI Assistant</h2>
       <p class="text-slate-400 text-sm mb-6">অ্যাপটি ব্যবহার করার জন্য গুগল দিয়ে সাইন-ইন করুন।</p>
 
-      <!-- Google Sign-in Button -->
       <div id="g_id_onload"
            data-client_id="231722960025-hqt16pajn14kg91ddoa3flppj4ttof8n.apps.googleusercontent.com"
            data-context="signin"
@@ -72,7 +71,7 @@
   <!-- চ্যাট এরিয়া -->
   <main id="chatBox" class="flex-1 overflow-y-auto p-4 space-y-4">
     <div class="bg-slate-800 border border-slate-700 p-4 rounded-xl max-w-2xl">
-      <p class="text-sm text-slate-200">স্বাগতম! আপনার ইউটিউব স্ক্রিপ্ট, টাইটেল বা AI ইমেজ প্রম্পট এখানে লিখুন।</p>
+      <p class="text-sm text-slate-200">স্বাগতম! আপনার ইউটিউব স্ক্রিপ্ট, টাইটেল লিখুন অথবা নিচে প্রম্পট দিয়ে <strong>Image</strong> বাটনে ক্লিক করে হাই-কোয়ালিটি AI ছবি তৈরি করুন।</p>
       <p class="text-xs text-slate-400 mt-1">Creator: Subho Das | Dhuliyan, Murshidabad, West Bengal - 742202</p>
     </div>
   </main>
@@ -83,9 +82,16 @@
       <input
         id="userInput"
         type="text"
-        placeholder="এখানে আপনার প্রশ্ন বা প্রম্পট লিখুন..."
+        placeholder="এখানে আপনার প্রশ্ন বা ইমেজ প্রম্পট লিখুন..."
         class="flex-1 bg-slate-900 border border-slate-600 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-red-500"
       />
+      <button
+        id="imgBtn"
+        onclick="generateImage()"
+        class="bg-indigo-600 hover:bg-indigo-700 px-4 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap"
+      >
+        Image
+      </button>
       <button
         id="sendBtn"
         onclick="sendMessage()"
@@ -143,7 +149,6 @@
       location.reload();
     }
 
-    // আগে লগইন করা থাকলে সরাসরি অ্যাপ খুলে যাবে
     window.addEventListener("DOMContentLoaded", () => {
       const saved = localStorage.getItem("user_info");
       if (saved) {
@@ -183,6 +188,54 @@
         appendMessage(data.reply || data.response || "উত্তর পাওয়া যায়নি।");
       } catch (err) {
         appendMessage("Error: সার্ভারের সাথে কানেক্ট করা যায়নি।");
+      }
+    }
+
+    async function generateImage() {
+      const input = document.getElementById("userInput");
+      const prompt = input.value.trim();
+      const aspectRatio = document.getElementById("aspectRatioSelect").value;
+      if (!prompt) return;
+
+      input.value = "";
+      appendMessage(`🎨 Image prompt (${aspectRatio}): ${prompt}`, true);
+
+      const chatBox = document.getElementById("chatBox");
+      const card = document.createElement("div");
+      card.className = "bg-slate-800 border border-slate-700 p-3 rounded-xl max-w-md space-y-2";
+      card.innerHTML = `<p class="text-xs text-slate-300">হাই-কোয়ালিটি ছবি তৈরি হচ্ছে (Pollinations Flux)...</p>`;
+      chatBox.appendChild(card);
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      try {
+        const res = await fetch("/api/image", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt, aspectRatio })
+        });
+        const data = await res.json();
+        if (!data.imageUrl) throw new Error(data.error || "Image URL পাওয়া যায়নি।");
+
+        const img = document.createElement("img");
+        img.src = data.imageUrl;
+        img.alt = prompt;
+        img.className = "w-full rounded-lg border border-slate-600";
+        img.onload = () => {
+          card.innerHTML = "";
+          card.appendChild(img);
+          const dl = document.createElement("a");
+          dl.href = data.imageUrl;
+          dl.target = "_blank";
+          dl.className = "inline-block bg-indigo-600 hover:bg-indigo-700 text-xs px-3 py-1.5 rounded-lg mt-2";
+          dl.textContent = "Open / Download Full HD";
+          card.appendChild(dl);
+          chatBox.scrollTop = chatBox.scrollHeight;
+        };
+        img.onerror = () => {
+          card.innerHTML = `<p class="text-xs text-red-400">ছবি লোড হয়নি। অন্য প্রম্পট দিয়ে আবার চেষ্টা করুন।</p>`;
+        };
+      } catch (err) {
+        card.innerHTML = `<p class="text-xs text-red-400">Error: ${err.message}</p>`;
       }
     }
 
