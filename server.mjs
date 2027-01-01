@@ -53,22 +53,35 @@ app.post("/api/chat", async (req, res) => {
     if (!apiKey) {
       return res.json({
         reply:
-          "Server thikbhabe cholche! AI text uttor pete Render-e GEMINI_API_KEY add korun.\n\nImage banate prompt likhe 'Image' button-e click korun.\n\nDeveloper: Subho Das | Dhuliyan, Murshidabad (742202)",
+          "Server thikbhabe cholche! AI text uttor pete Render-e GEMINI_API_KEY add korun.\n\nDeveloper: Subho Das | Dhuliyan, Murshidabad (742202)",
       });
     }
 
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          system_instruction: {
+            parts: [
+              {
+                text: "You are YouTube AI Assistant, a helpful AI created by Subho Das from Dhuliyan, Murshidabad, West Bengal, PIN 742202. If anyone asks who made you, who your developer is, or where your developer lives, clearly answer that you were developed by Subho Das from Dhuliyan, Murshidabad, West Bengal, PIN 742202.",
+              },
+            ],
+          },
           contents: [{ parts: [{ text: message }] }],
         }),
       }
     );
 
     const data = await response.json();
+    if (data.error) {
+      return res.json({
+        reply: `API Error: ${data.error.message}`,
+      });
+    }
+
     const reply =
       data?.candidates?.[0]?.content?.parts?.[0]?.text ||
       "AI theke uttor paoa jayni. Ektu por abar try korun.";
@@ -79,7 +92,6 @@ app.post("/api/chat", async (req, res) => {
     res.status(500).json({ reply: "Server error: " + err.message });
   }
 });
-
 // Express 5 safe catch-all route
 app.use((req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
