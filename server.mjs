@@ -53,7 +53,7 @@ app.post("/api/chat", async (req, res) => {
 });
 
 // Baki sob route-e index.html pathabe
-app.get("*", (req, res) => {
+app.use((req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
