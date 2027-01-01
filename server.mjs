@@ -57,6 +57,13 @@ app.post("/api/chat", async (req, res) => {
       });
     }
 
+    // Current date & time (India / IST)
+    const now = new Date().toLocaleString("en-IN", {
+      timeZone: "Asia/Kolkata",
+      dateStyle: "full",
+      timeStyle: "short",
+    });
+
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`,
       {
@@ -66,7 +73,7 @@ app.post("/api/chat", async (req, res) => {
           system_instruction: {
             parts: [
               {
-                text: "You are YouTube AI Assistant, a helpful AI created by Subho Das from Dhuliyan, Murshidabad, West Bengal, PIN 742202. If anyone asks who made you, who your developer is, or where your developer lives, clearly answer that you were developed by Subho Das from Dhuliyan, Murshidabad, West Bengal, PIN 742202.",
+                text: `You are YouTube AI Assistant, a helpful AI created by Subho Das from Dhuliyan, Murshidabad, West Bengal, PIN 742202. Current date and time in India (IST) is: ${now}. Use this exact date and time whenever the user asks for today's date, day, or current time. Only mention your developer (Subho Das from Dhuliyan, Murshidabad, West Bengal, PIN 742202) when someone asks who made you, who your developer is, or where your developer lives.`,
               },
             ],
           },
