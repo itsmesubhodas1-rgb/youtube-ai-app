@@ -23,7 +23,7 @@
       <p class="text-slate-400 text-sm mb-6">অ্যাপটি ব্যবহার করার জন্য গুগল দিয়ে সাইন-ইন করুন।</p>
 
       <div id="g_id_onload"
-          data-client_id="231722960025-hqt16pajnl4kg9lddoa3flppj4ttof8n.apps.googleusercontent.com"
+           data-client_id="231722960025-hqt16pajnl4kg9lddoa3flppj4ttof8n.apps.googleusercontent.com"
            data-context="signin"
            data-ux_mode="popup"
            data-callback="handleCredentialResponse"
@@ -44,15 +44,26 @@
   </div>
 
   <!-- হেডার -->
-  <header class="bg-slate-800/80 backdrop-blur border-b border-slate-700 py-3 px-4 flex items-center justify-between">
+  <header class="bg-slate-800/80 backdrop-blur border-b border-slate-700 py-3 px-4 flex items-center justify-between gap-2">
     <div class="flex items-center gap-2">
-      <svg class="w-6 h-6 text-red-500" fill="currentColor" viewBox="0 0 24 24">
+      <svg class="w-6 h-6 text-red-500 shrink-0" fill="currentColor" viewBox="0 0 24 24">
         <path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z"/>
       </svg>
-      <h1 class="font-bold text-lg">YouTube AI Assistant</h1>
+      <h1 class="font-bold text-base sm:text-lg truncate">YouTube AI Assistant</h1>
     </div>
 
-    <div class="flex items-center gap-3">
+    <div class="flex items-center gap-2 sm:gap-3">
+      <!-- Auto Voice Toggle -->
+      <button
+        id="autoVoiceBtn"
+        onclick="toggleAutoVoice()"
+        class="bg-slate-700 hover:bg-slate-600 border border-slate-600 text-xs px-2.5 py-1 rounded flex items-center gap-1"
+        title="Auto Text-to-Speech"
+      >
+        <span id="autoVoiceIcon">🔇</span>
+        <span class="hidden sm:inline" id="autoVoiceLabel">Voice Off</span>
+      </button>
+
       <select id="aspectRatioSelect" class="bg-slate-700 border border-slate-600 text-xs rounded px-2 py-1">
         <option value="9:16">9:16 (Shorts)</option>
         <option value="16:9">16:9 (Video)</option>
@@ -71,7 +82,7 @@
   <!-- চ্যাট এরিয়া -->
   <main id="chatBox" class="flex-1 overflow-y-auto p-4 space-y-4">
     <div class="bg-slate-800 border border-slate-700 p-4 rounded-xl max-w-2xl">
-      <p class="text-sm text-slate-200">স্বাগতম! আপনার ইউটিউব স্ক্রিপ্ট, টাইটেল লিখুন অথবা নিচে প্রম্পট দিয়ে <strong>Image</strong> বাটনে ক্লিক করে হাই-কোয়ালিটি AI ছবি তৈরি করুন।</p>
+      <p class="text-sm text-slate-200">স্বাগতম! লিখে বা <strong>Mic</strong>-এ ক্লিক করে কথা বলে প্রশ্ন করুন। ছবি বানাতে <strong>Image</strong> এবং যেকোনো নাম বা স্টাইলের কাস্টম লোগো বানাতে নাম লিখে <strong>Logo</strong> বাটনে ক্লিক করুন।</p>
       <p class="text-xs text-slate-400 mt-1">Creator: Subho Das | Dhuliyan, Murshidabad, West Bengal - 742202</p>
     </div>
   </main>
@@ -79,23 +90,41 @@
   <!-- ইনপুট এরিয়া -->
   <footer class="bg-slate-800 border-t border-slate-700 p-3">
     <div class="max-w-4xl mx-auto flex gap-2">
+      <!-- Voice Input (Mic) -->
+      <button
+        id="micBtn"
+        onclick="toggleVoiceInput()"
+        class="bg-slate-700 hover:bg-slate-600 border border-slate-600 px-3 py-2.5 rounded-xl text-sm flex items-center justify-center shrink-0"
+        title="Speak your prompt"
+      >
+        🎤
+      </button>
+
       <input
         id="userInput"
         type="text"
-        placeholder="এখানে আপনার প্রশ্ন বা ইমেজ প্রম্পট লিখুন..."
-        class="flex-1 bg-slate-900 border border-slate-600 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-red-500"
+        placeholder="প্রশ্ন, ইমেজ প্রম্পট, বা লোগোর নাম লিখুন..."
+        class="flex-1 bg-slate-900 border border-slate-600 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-red-500 min-w-0"
       />
+      <button
+        id="logoBtn"
+        onclick="generateCustomLogo()"
+        class="bg-amber-600 hover:bg-amber-700 px-3 sm:px-3.5 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap"
+        title="Generate Custom Logo"
+      >
+        Logo
+      </button>
       <button
         id="imgBtn"
         onclick="generateImage()"
-        class="bg-indigo-600 hover:bg-indigo-700 px-4 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap"
+        class="bg-indigo-600 hover:bg-indigo-700 px-3 sm:px-4 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap"
       >
         Image
       </button>
       <button
         id="sendBtn"
         onclick="sendMessage()"
-        class="bg-red-600 hover:bg-red-700 px-5 py-2.5 rounded-xl text-sm font-medium"
+        class="bg-red-600 hover:bg-red-700 px-3.5 sm:px-5 py-2.5 rounded-xl text-sm font-medium"
       >
         Send
       </button>
@@ -103,6 +132,10 @@
   </footer>
 
   <script>
+    let autoVoiceEnabled = false;
+    let recognition = null;
+    let isListening = false;
+
     function parseJwt(token) {
       const base64Url = token.split('.')[1];
       const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
@@ -145,6 +178,7 @@
     }
 
     function logOut() {
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
       localStorage.removeItem("user_info");
       location.reload();
     }
@@ -160,13 +194,132 @@
       }
     });
 
+    // ---------- Text-to-Speech (Natural Male Voice Preferred) ----------
+    function toggleAutoVoice() {
+      autoVoiceEnabled = !autoVoiceEnabled;
+      document.getElementById("autoVoiceIcon").textContent = autoVoiceEnabled ? "🔊" : "🔇";
+      document.getElementById("autoVoiceLabel").textContent = autoVoiceEnabled ? "Voice On" : "Voice Off";
+      if (!autoVoiceEnabled && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+    }
+
+    function pickBestMaleVoice(voices) {
+      const maleKeywords = ["male", "rishi", "prabhat", "david", "daniel", "mark", "guy", "google uk english male", "hemant"];
+      const preferred = voices.find(v =>
+        maleKeywords.some(k => v.name.toLowerCase().includes(k))
+      );
+      if (preferred) return preferred;
+      const indian = voices.find(v => v.lang.toLowerCase().includes("in"));
+      return indian || voices[0] || null;
+    }
+
+    function speakText(text) {
+      if (!("speechSynthesis" in window)) {
+        alert("Apnar browser Text-to-Speech support kore na.");
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const cleanText = text.replace(/[*_`#]/g, "");
+      const utter = new SpeechSynthesisUtterance(cleanText);
+      const voices = window.speechSynthesis.getVoices();
+      const chosen = pickBestMaleVoice(voices);
+      if (chosen) utter.voice = chosen;
+      utter.rate = 0.98;
+      utter.pitch = 0.92;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function stopSpeaking() {
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
+
+    // ---------- Voice Input (Speech-to-Text) ----------
+    function toggleVoiceInput() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        alert("Voice input-er jonno Google Chrome browser use korun.");
+        return;
+      }
+      const micBtn = document.getElementById("micBtn");
+
+      if (isListening && recognition) {
+        recognition.stop();
+        return;
+      }
+
+      recognition = new SpeechRec();
+      recognition.lang = "bn-IN";
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        isListening = true;
+        micBtn.textContent = "🔴";
+        micBtn.classList.add("bg-red-600/30", "border-red-500");
+      };
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        const input = document.getElementById("userInput");
+        input.value = transcript;
+        input.focus();
+      };
+
+      recognition.onerror = () => {
+        isListening = false;
+        micBtn.textContent = "🎤";
+        micBtn.classList.remove("bg-red-600/30", "border-red-500");
+      };
+
+      recognition.onend = () => {
+        isListening = false;
+        micBtn.textContent = "🎤";
+        micBtn.classList.remove("bg-red-600/30", "border-red-500");
+      };
+
+      recognition.start();
+    }
+
+    // ---------- Chat Message UI ----------
     function appendMessage(text, isUser = false) {
       const chatBox = document.getElementById("chatBox");
       const div = document.createElement("div");
-      div.className = isUser
-        ? "bg-red-600/20 border border-red-500/40 p-3 rounded-xl max-w-2xl ml-auto text-sm"
-        : "bg-slate-800 border border-slate-700 p-3 rounded-xl max-w-2xl text-sm whitespace-pre-wrap";
-      div.textContent = text;
+
+      if (isUser) {
+        div.className = "bg-red-600/20 border border-red-500/40 p-3 rounded-xl max-w-2xl ml-auto text-sm";
+        div.textContent = text;
+      } else {
+        div.className = "bg-slate-800 border border-slate-700 p-3 rounded-xl max-w-2xl text-sm space-y-2";
+        const content = document.createElement("p");
+        content.className = "whitespace-pre-wrap";
+        content.textContent = text;
+        div.appendChild(content);
+
+        const controls = document.createElement("div");
+        controls.className = "flex gap-2 pt-1";
+
+        const playBtn = document.createElement("button");
+        playBtn.className = "text-xs bg-slate-700 hover:bg-slate-600 px-2.5 py-1 rounded-lg";
+        playBtn.textContent = "🔊 Listen";
+        playBtn.onclick = () => speakText(text);
+
+        const stopBtn = document.createElement("button");
+        stopBtn.className = "text-xs bg-slate-700 hover:bg-slate-600 px-2.5 py-1 rounded-lg";
+        stopBtn.textContent = "⏹ Stop";
+        stopBtn.onclick = stopSpeaking;
+
+        controls.appendChild(playBtn);
+        controls.appendChild(stopBtn);
+        div.appendChild(controls);
+
+        if (autoVoiceEnabled) {
+          speakText(text);
+        }
+      }
+
       chatBox.appendChild(div);
       chatBox.scrollTop = chatBox.scrollHeight;
     }
@@ -191,19 +344,11 @@
       }
     }
 
-    async function generateImage() {
-      const input = document.getElementById("userInput");
-      const prompt = input.value.trim();
-      const aspectRatio = document.getElementById("aspectRatioSelect").value;
-      if (!prompt) return;
-
-      input.value = "";
-      appendMessage(`🎨 Image prompt (${aspectRatio}): ${prompt}`, true);
-
+    async function requestImage(prompt, aspectRatio, labelText) {
       const chatBox = document.getElementById("chatBox");
       const card = document.createElement("div");
       card.className = "bg-slate-800 border border-slate-700 p-3 rounded-xl max-w-md space-y-2";
-      card.innerHTML = `<p class="text-xs text-slate-300">হাই-কোয়ালিটি ছবি তৈরি হচ্ছে (Pollinations Flux)...</p>`;
+      card.innerHTML = `<p class="text-xs text-slate-300">${labelText}</p>`;
       chatBox.appendChild(card);
       chatBox.scrollTop = chatBox.scrollHeight;
 
@@ -237,6 +382,28 @@
       } catch (err) {
         card.innerHTML = `<p class="text-xs text-red-400">Error: ${err.message}</p>`;
       }
+    }
+
+    async function generateImage() {
+      const input = document.getElementById("userInput");
+      const prompt = input.value.trim();
+      const aspectRatio = document.getElementById("aspectRatioSelect").value;
+      if (!prompt) return;
+
+      input.value = "";
+      appendMessage(`🎨 Image prompt (${aspectRatio}): ${prompt}`, true);
+      await requestImage(prompt, aspectRatio, "হাই-কোয়ালিটি ছবি তৈরি হচ্ছে (Pollinations Flux)...");
+    }
+
+    async function generateCustomLogo() {
+      const input = document.getElementById("userInput");
+      const name = input.value.trim();
+      if (!name) return;
+
+      input.value = "";
+      appendMessage(`✨ Custom Logo: ${name}`, true);
+      const logoPrompt = `Professional modern minimalist vector logo icon for "${name}", clean geometric emblem, bold balanced composition, centered on dark sleek background, flat luxury brand identity design, crisp edges, high contrast`;
+      await requestImage(logoPrompt, "1:1", `"${name}" এর জন্য কাস্টম লোগো তৈরি হচ্ছে...`);
     }
 
     document.getElementById("userInput").addEventListener("keydown", (e) => {
