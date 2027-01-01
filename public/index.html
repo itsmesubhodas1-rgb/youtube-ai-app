@@ -204,14 +204,50 @@
       }
     }
 
-    function pickBestMaleVoice(voices) {
+   // Voices preload kora
+    let availableVoices = [];
+    if ("speechSynthesis" in window) {
+      availableVoices = window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => {
+        availableVoices = window.speechSynthesis.getVoices();
+      };
+    }
+
+    function detectLanguage(text) {
+      if (/[\u0980-\u09FF]/.test(text)) return "bn"; // Bangla
+      if (/[\u0900-\u097F]/.test(text)) return "hi"; // Hindi (Devanagari)
+      return "en"; // English
+    }
+
+    function pickBestVoice(voices, langCode) {
+      if (langCode === "bn") {
+        return (
+          voices.find(v => v.lang.toLowerCase().startsWith("bn")) ||
+          voices.find(v => v.lang.toLowerCase().startsWith("hi")) ||
+          voices.find(v => v.lang.toLowerCase().includes("in")) ||
+          voices[0] ||
+          null
+        );
+      }
+
+      if (langCode === "hi") {
+        return (
+          voices.find(v => v.lang.toLowerCase().startsWith("hi")) ||
+          voices.find(v => v.name.toLowerCase().includes("hindi")) ||
+          voices.find(v => v.lang.toLowerCase().includes("in")) ||
+          voices[0] ||
+          null
+        );
+      }
+
+      // English hole natural male voice prefer korbe
       const maleKeywords = ["male", "rishi", "prabhat", "david", "daniel", "mark", "guy", "google uk english male", "hemant"];
-      const preferred = voices.find(v =>
-        maleKeywords.some(k => v.name.toLowerCase().includes(k))
+      return (
+        voices.find(v => maleKeywords.some(k => v.name.toLowerCase().includes(k))) ||
+        voices.find(v => v.lang.toLowerCase().includes("in")) ||
+        voices[0] ||
+        null
       );
-      if (preferred) return preferred;
-      const indian = voices.find(v => v.lang.toLowerCase().includes("in"));
-      return indian || voices[0] || null;
     }
 
     function speakText(text) {
@@ -220,13 +256,23 @@
         return;
       }
       window.speechSynthesis.cancel();
-      const cleanText = text.replace(/[*_`#]/g, "");
+      const cleanText = text.replace(/[*_`#]/g, "").trim();
+      const langCode = detectLanguage(cleanText);
       const utter = new SpeechSynthesisUtterance(cleanText);
-      const voices = window.speechSynthesis.getVoices();
-      const chosen = pickBestMaleVoice(voices);
-      if (chosen) utter.voice = chosen;
+
+      const voices = availableVoices.length ? availableVoices : window.speechSynthesis.getVoices();
+      const chosen = pickBestVoice(voices, langCode);
+
+      if (chosen) {
+        utter.voice = chosen;
+        utter.lang = chosen.lang;
+      } else {
+        utter.lang = langCode === "bn" ? "bn-IN" : langCode === "hi" ? "hi-IN" : "en-US";
+      }
+
       utter.rate = 0.98;
-      utter.pitch = 0.92;
+      utter.pitch = 0.95;
+      utter.volume = 1;
       window.speechSynthesis.speak(utter);
     }
 
@@ -235,7 +281,6 @@
         window.speechSynthesis.cancel();
       }
     }
-
     // ---------- Voice Input (Speech-to-Text) ----------
     function toggleVoiceInput() {
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
