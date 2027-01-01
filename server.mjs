@@ -9,9 +9,37 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
-
-// public folder serve korbe (index.html, manifest.json, sw.js)
 app.use(express.static(path.join(__dirname, "public")));
+
+// Aspect ratio theke HD resolution ber korar function
+function getDimensions(aspectRatio) {
+  if (aspectRatio === "9:16") return { width: 720, height: 1280 }; // YouTube Shorts
+  if (aspectRatio === "16:9") return { width: 1280, height: 720 }; // YouTube Video / Thumbnail
+  return { width: 1024, height: 1024 }; // Square
+}
+
+// High-quality Pollinations AI Image endpoint
+app.post("/api/image", (req, res) => {
+  try {
+    const { prompt, aspectRatio } = req.body;
+    if (!prompt) {
+      return res.status(400).json({ error: "Image prompt deoa hoyni." });
+    }
+
+    const { width, height } = getDimensions(aspectRatio);
+    const seed = Math.floor(Math.random() * 1000000);
+    const encodedPrompt = encodeURIComponent(
+      `${prompt}, ultra detailed, 4k, cinematic lighting, sharp focus, masterpiece`
+    );
+
+    const imageUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=${width}&height=${height}&model=flux&nologo=true&enhance=true&seed=${seed}`;
+
+    res.json({ imageUrl, width, height });
+  } catch (err) {
+    console.error("Image error:", err);
+    res.status(500).json({ error: "Image generate korte somossa hoyeche." });
+  }
+});
 
 // Chat API endpoint
 app.post("/api/chat", async (req, res) => {
@@ -25,7 +53,7 @@ app.post("/api/chat", async (req, res) => {
     if (!apiKey) {
       return res.json({
         reply:
-          "Server thikbhabe cholche! AI uttor pete Render-e Environment Variables-e GEMINI_API_KEY add korun.\n\nDeveloper: Subho Das | Dhuliyan, Murshidabad (742202)",
+          "Server thikbhabe cholche! AI text uttor pete Render-e GEMINI_API_KEY add korun.\n\nImage banate prompt likhe 'Image' button-e click korun.\n\nDeveloper: Subho Das | Dhuliyan, Murshidabad (742202)",
       });
     }
 
@@ -52,7 +80,7 @@ app.post("/api/chat", async (req, res) => {
   }
 });
 
-// Baki sob route-e index.html pathabe
+// Express 5 safe catch-all route
 app.use((req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
